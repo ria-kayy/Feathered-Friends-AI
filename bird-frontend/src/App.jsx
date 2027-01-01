@@ -14,7 +14,7 @@ import {
 // ============================================================================
 // 🔧 ONLY LINE TO EDIT WHEN CONNECTING BACKEND:
 // ============================================================================
-const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:8000";
+const API_BASE_URL = import.meta.env.VITE_API_URL || "https://feathered-friends-ai.onrender.com";
 const MAX_FILE_SIZE_MB = 5;
 const ALLOWED_TYPES = ["image/jpeg", "image/jpg", "image/png"];
 
