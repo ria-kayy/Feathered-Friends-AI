@@ -1,0 +1,118 @@
+{
+  "model": "ResNet18 (Pretrained ImageNet)",
+  "dataset": "CUB-200-2011 (200 species)",
+  "epochs": 12,
+  "best_top1": 68.17,
+  "best_top3": 84.95,
+  "best_top5": 89.51,
+  "history": {
+    "train_loss": [
+      3.8799,
+      2.225,
+      1.4632,
+      0.9842,
+      0.5704,
+      0.3182,
+      0.1469,
+      0.0719,
+      0.0386,
+      0.0243,
+      0.019,
+      0.0181
+    ],
+    "val_top1": [
+      20.09,
+      22.83,
+      41.97,
+      50.07,
+      51.74,
+      61.15,
+      63.67,
+      65.72,
+      67.76,
+      67.78,
+      68.12,
+      68.17
+    ],
+    "val_top3": [
+      38.11,
+      42.72,
+      66.47,
+      72.13,
+      74.61,
+      80.69,
+      82.29,
+      83.48,
+      84.79,
+      84.9,
+      84.81,
+      84.95
+    ],
+    "val_top5": [
+      48.34,
+      54.42,
+      75.92,
+      80.43,
+      81.69,
+      86.49,
+      88.19,
+      89.3,
+      89.59,
+      89.47,
+      89.75,
+      89.51
+    ]
+  },
+  "top_confused_pairs": [
+    {
+      "true_species": "Common Tern",
+      "predicted_as": "Artic Tern",
+      "count": 8
+    },
+    {
+      "true_species": "Hooded Warbler",
+      "predicted_as": "Wilson Warbler",
+      "count": 8
+    },
+    {
+      "true_species": "Long Tailed Jaeger",
+      "predicted_as": "Pomarine Jaeger",
+      "count": 8
+    },
+    {
+      "true_species": "Elegant Tern",
+      "predicted_as": "Caspian Tern",
+      "count": 7
+    },
+    {
+      "true_species": "White Necked Raven",
+      "predicted_as": "Common Raven",
+      "count": 7
+    },
+    {
+      "true_species": "Forsters Tern",
+      "predicted_as": "Common Tern",
+      "count": 7
+    },
+    {
+      "true_species": "Caspian Tern",
+      "predicted_as": "Elegant Tern",
+      "count": 7
+    },
+    {
+      "true_species": "Forsters Tern",
+      "predicted_as": "Least Tern",
+      "count": 7
+    },
+    {
+      "true_species": "Black Billed Cuckoo",
+      "predicted_as": "Yellow Billed Cuckoo",
+      "count": 7
+    },
+    {
+      "true_species": "Tree Sparrow",
+      "predicted_as": "House Sparrow",
+      "count": 7
+    }
+  ]
+}

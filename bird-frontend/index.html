@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Feathered Friends AI — CUB-200-2011 Bird Classifier</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    /* Retro 90s zine meets cozy wooden birdhouse aesthetic */
+    :root {
+      --cream: #fdf6e3;
+      --paper: #fffaf0;
+      --ink: #2b2118;
+      --wood: #c68b59;
+      --wood-dark: #8c5a32;
+      --teal: #2a9d8f;
+      --mustard: #e9c46a;
+      --coral: #e76f51;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      background-color: var(--cream);
+      background-image: radial-gradient(#dfd3b8 1px, transparent 1px);
+      background-size: 20px 20px;
+      color: var(--ink);
+      font-family: "Comic Sans MS", "Chalkboard SE", "Comic Neue", cursive, sans-serif;
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+    }
+
+    .retro-box {
+      background-color: var(--paper);
+      border: 3px solid var(--ink);
+      box-shadow: 5px 5px 0px var(--ink);
+      border-radius: 14px;
+    }
+
+    .retro-box-sm {
+      background-color: var(--paper);
+      border: 2.5px solid var(--ink);
+      box-shadow: 3px 3px 0px var(--ink);
+      border-radius: 10px;
+    }
+
+    .retro-btn {
+      border: 2.5px solid var(--ink);
+      box-shadow: 3px 3px 0px var(--ink);
+      border-radius: 10px;
+      font-weight: 700;
+      transition: transform 0.1s ease, box-shadow 0.1s ease;
+      cursor: pointer;
+    }
+
+    .retro-btn:hover {
+      transform: translate(-1px, -1px);
+      box-shadow: 4px 4px 0px var(--ink);
+    }
+
+    .retro-btn:active {
+      transform: translate(2px, 2px);
+      box-shadow: 1px 1px 0px var(--ink);
+    }
+
+    .retro-btn-active {
+      background-color: var(--mustard) !important;
+      transform: translate(1px, 1px);
+      box-shadow: 2px 2px 0px var(--ink);
+    }
+
+    .badge-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 12px;
+      border: 2px solid var(--ink);
+      box-shadow: 2px 2px 0px var(--ink);
+      border-radius: 9999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .dropzone {
+      border: 3px dashed var(--wood-dark);
+      background-color: #f7eed6;
+      border-radius: 12px;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .dropzone.drag-over {
+      background-color: var(--mustard);
+      border-color: var(--ink);
+      border-style: solid;
+    }
+
+    .bar-track {
+      height: 22px;
+      background-color: #efe5cc;
+      border: 2.5px solid var(--ink);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      width: 0%;
+      border-right: 2px solid var(--ink);
+      transition: width 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .stamp-error {
+      border: 2.5px dashed #b91c1c;
+      background-color: #fee2e2;
+      color: #991b1b;
+      border-radius: 8px;
+      transform: rotate(-0.8deg);
+    }
+
+    .wood-header {
+      background-color: var(--wood);
+      border-bottom: 3px solid var(--ink);
+      border-radius: 11px 11px 0 0;
+    }
+
+    .modal-backdrop {
+      background-color: rgba(43, 33, 24, 0.65);
+    }
+  </style>
+</head>
+<body class="px-3 sm:px-6 py-5 sm:py-8">
+
+  <div class="max-w-5xl mx-auto space-y-6">
+
+    <!-- 1. TOP HERO / HEADER -->
+    <header class="retro-box overflow-hidden">
+      <div class="wood-header px-5 py-2 flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-[#fffaf0]">
+        <span>★ AIML FINAL PROJECT — FIELD GUIDE ZINE EDITION</span>
+        <span>PYTORCH + COLAB T4 GPU</span>
+      </div>
+
+      <div class="p-5 sm:p-6 flex flex-col md:flex-row items-center md:items-start justify-between gap-5">
+        <div class="flex flex-col sm:flex-row items-center gap-4 text-center sm:text-left">
+          <div class="shrink-0 bg-[#e9c46a] border-[3px] border-[#2b2118] shadow-[3px_3px_0px_#2b2118] rounded-xl p-2">
+            <svg width="70" height="70" viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg" aria-label="Birdhouse logo">
+              <polygon points="8,36 40,8 72,36" fill="#8c5a32" stroke="#2b2118" stroke-width="3.5" stroke-linejoin="round"/>
+              <line x1="40" y1="8" x2="40" y2="2" stroke="#2b2118" stroke-width="3" stroke-linecap="round"/>
+              <rect x="18" y="34" width="44" height="36" rx="3" fill="#c68b59" stroke="#2b2118" stroke-width="3.5"/>
+              <line x1="18" y1="46" x2="62" y2="46" stroke="#8c5a32" stroke-width="1.5"/>
+              <line x1="18" y1="58" x2="62" y2="58" stroke="#8c5a32" stroke-width="1.5"/>
+              <circle cx="40" cy="48" r="10" fill="#2b2118"/>
+              <circle cx="40" cy="50" r="5.5" fill="#2a9d8f"/>
+              <circle cx="38.5" cy="48.5" r="1" fill="#fffaf0"/>
+              <polygon points="43,49 48,50.5 43,52" fill="#e9c46a"/>
+              <line x1="34" y1="62" x2="46" y2="62" stroke="#2b2118" stroke-width="3.5" stroke-linecap="round"/>
+              <circle cx="40" cy="62" r="2.5" fill="#e9c46a" stroke="#2b2118" stroke-width="2"/>
+              <rect x="13" y="69" width="54" height="6" rx="2" fill="#8c5a32" stroke="#2b2118" stroke-width="3"/>
+            </svg>
+          </div>
+
+          <div>
+            <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight leading-tight text-[#2b2118]">
+              Feathered Friends AI
+            </h1>
+            <p class="text-sm sm:text-base font-bold text-[#8c5a32] mt-0.5">
+              CUB-200-2011 Bird Species Classifier
+            </p>
+            <p class="text-xs sm:text-sm text-[#4a3b2c] mt-1 max-w-xl">
+              Upload any bird photo (or click a sample below) to run instant Top-3 species prediction with confidence scores and model diagnostics.
+            </p>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap justify-center md:justify-end gap-2 max-w-xs shrink-0">
+          <span class="badge-pill bg-[#e9c46a]">🐦 200 Species</span>
+          <span class="badge-pill bg-[#2a9d8f] text-[#fffaf0]">🧠 PyTorch ResNet18</span>
+          <span class="badge-pill bg-[#fdf6e3]">🖼️ 11,788 Images</span>
+          <span class="badge-pill bg-[#e76f51] text-[#fffaf0]">⚡ T4 GPU</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- 2. MAIN INTERACTIVE SPLIT LAYOUT -->
+    <main class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- LEFT COLUMN -->
+      <section class="lg:col-span-6 retro-box overflow-hidden" aria-label="Image upload and sample selector">
+        <div class="wood-header px-4 py-2.5 flex items-center justify-between text-[#fffaf0]">
+          <h2 class="text-sm sm:text-base font-extrabold">1. Upload or Pick a Bird</h2>
+          <span class="text-[11px] font-bold bg-[#2b2118] px-2 py-0.5 rounded">.JPG / .PNG • MAX 5MB</span>
+        </div>
+
+        <div class="p-4 sm:p-5 space-y-4">
+          <div id="dropzone" class="dropzone p-3 text-center cursor-pointer relative" tabindex="0" role="button" aria-label="Upload bird image">
+            <div class="aspect-[4/3] w-full flex flex-col items-center justify-center overflow-hidden rounded-lg bg-[#fffaf0] border-2 border-[#2b2118]">
+              <img id="preview-img" src="" alt="Selected bird preview" class="w-full h-full object-contain hidden" />
+              <div id="upload-placeholder" class="p-4 space-y-2">
+                <div class="text-4xl">📷</div>
+                <p class="text-sm font-bold">Drag &amp; drop a bird photo here</p>
+                <p class="text-xs text-[#6b5846]">or click to browse from your device</p>
+              </div>
+            </div>
+            <input id="file-input" type="file" accept=".jpg,.jpeg,.png,image/jpeg,image/png" class="hidden" />
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <button id="browse-btn" type="button" class="retro-btn bg-[#2a9d8f] text-[#fffaf0] px-4 py-2 text-xs sm:text-sm">
+              📁 Choose Photo
+            </button>
+            <span id="validation-ok" class="text-xs font-bold text-[#1d6f65] hidden">
+              ✓ Validated: RGB • Ready for 224×224
+            </span>
+          </div>
+
+          <div id="validation-error" role="alert" class="stamp-error px-3 py-2 text-xs sm:text-sm font-bold hidden">
+            ⚠ INVALID FILE
+          </div>
+
+          <div class="pt-2 border-t-2 border-dashed border-[#c68b59]">
+            <p class="text-xs font-extrabold uppercase tracking-wide text-[#8c5a32] mb-2.5">
+              One-Click Examiner Samples (Mock Data):
+            </p>
+            <div id="sample-buttons" class="grid grid-cols-3 gap-2.5"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- RIGHT COLUMN -->
+      <section class="lg:col-span-6 retro-box overflow-hidden" aria-label="Prediction results">
+        <div class="wood-header px-4 py-2.5 flex items-center justify-between text-[#fffaf0]">
+          <h2 class="text-sm sm:text-base font-extrabold">2. Model Prediction Results</h2>
+          <span id="mode-pill" class="text-[11px] font-bold bg-[#e9c46a] text-[#2b2118] px-2 py-0.5 rounded border border-[#2b2118]">
+            DEMO MODE
+          </span>
+        </div>
+
+        <div class="p-4 sm:p-5 space-y-5">
+          <div class="retro-box-sm bg-[#fdf6e3] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <p class="text-[11px] font-extrabold uppercase tracking-wider text-[#8c5a32]">
+                ★ Top-1 Predicted Species
+              </p>
+              <h3 id="top1-common" class="text-2xl sm:text-[26px] font-extrabold text-[#2b2118] leading-tight mt-0.5">
+                Northern Cardinal
+              </h3>
+              <p id="top1-scientific" class="text-sm italic text-[#6b5846] font-bold">
+                Cardinalis cardinalis
+              </p>
+            </div>
+            <div id="confidence-badge" class="badge-pill bg-[#2a9d8f] text-[#fffaf0] self-start sm:self-center text-xs sm:text-sm px-3 py-1.5">
+              HIGH CONFIDENCE
+            </div>
+          </div>
+
+          <div class="space-y-3">
+            <h4 class="text-xs font-extrabold uppercase tracking-wider text-[#8c5a32]">
+              Top-3 Softmax Predictions
+            </h4>
+            <div id="top3-container" class="space-y-3"></div>
+          </div>
+
+          <div class="bg-[#efe5cc] border-2 border-[#2b2118] rounded-lg px-3.5 py-2.5 text-xs sm:text-sm">
+            <span class="font-extrabold text-[#2b2118]">Field Note: </span>
+            <span id="field-note" class="text-[#3f3124]"></span>
+          </div>
+
+          <div id="limitation-box" class="bg-[#fff3cd] border-2 border-[#8c5a32] rounded-lg px-3.5 py-2.5 text-[11px] sm:text-xs text-[#4a3b2c]">
+            <strong class="text-[#8c5a32]">⚠ Dataset Scope Note (CUB-200-2011):</strong>
+            This model is trained on <strong>200 mostly North American bird species</strong>. If an uploaded bird falls outside those 200 classes (or confidence drops below 50%), it still picks the closest visual match—always check Top-3 candidates!
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- 3. EXAMINER METRICS SNAPSHOT STRIP -->
+    <section class="retro-box overflow-hidden" aria-label="Examiner evaluation metrics">
+      <div class="wood-header px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-[#fffaf0]">
+        <h2 class="text-sm sm:text-base font-extrabold">3. Examiner Metrics Snapshot (Target Evaluation Benchmarks)</h2>
+        <button id="open-modal-btn" type="button" class="retro-btn bg-[#e9c46a] text-[#2b2118] px-3 py-1 text-xs">
+          📊 View Confusion Matrix &amp; Curves
+        </button>
+      </div>
+
+      <div class="p-4 sm:p-5 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+        <div class="retro-box-sm bg-[#2a9d8f] text-[#fffaf0] p-3 text-center">
+          <p class="text-[11px] font-bold uppercase opacity-90">Top-1 Accuracy</p>
+          <p id="stat-top1" class="text-2xl sm:text-3xl font-extrabold mt-0.5">~74.2%</p>
+          <p class="text-[10px] opacity-90">200-class target*</p>
+        </div>
+
+        <div class="retro-box-sm bg-[#e9c46a] text-[#2b2118] p-3 text-center">
+          <p class="text-[11px] font-bold uppercase">Top-3 Accuracy</p>
+          <p id="stat-top3" class="text-2xl sm:text-3xl font-extrabold mt-0.5">~89.6%</p>
+          <p class="text-[10px]">Lookalike tolerant*</p>
+        </div>
+
+        <div class="retro-box-sm bg-[#e76f51] text-[#fffaf0] p-3 text-center">
+          <p class="text-[11px] font-bold uppercase">Top-5 Accuracy</p>
+          <p id="stat-top5" class="text-2xl sm:text-3xl font-extrabold mt-0.5">~93.8%</p>
+          <p class="text-[10px] opacity-90">Broad shortlist*</p>
+        </div>
+
+        <div class="retro-box-sm bg-[#fdf6e3] text-[#2b2118] p-3 text-center">
+          <p class="text-[11px] font-bold uppercase text-[#8c5a32]">Dataset Split</p>
+          <p class="text-sm sm:text-base font-extrabold mt-1 leading-snug">5,994 Train<br />5,794 Test</p>
+        </div>
+
+        <div class="retro-box-sm bg-[#fdf6e3] text-[#2b2118] p-3 text-center col-span-2 sm:col-span-1">
+          <p class="text-[11px] font-bold uppercase text-[#8c5a32]">Preprocessing</p>
+          <p class="text-[11px] sm:text-xs font-bold mt-1 leading-snug">
+            224×224 Resize<br />ImageNet Norm<br />Flip (p=0.5)
+          </p>
+        </div>
+      </div>
+
+      <p class="px-5 pb-3 text-[11px] text-[#6b5846]">
+        *Placeholder benchmark targets shown for UI preview — update with your final Colab T4 GPU evaluation logs after the 200-species run.
+      </p>
+    </section>
+
+    <footer class="text-center text-xs text-[#6b5846] pb-2">
+      Built with PyTorch ResNet18 • CUB-200-2011 Benchmark • FastAPI Backend Ready
+    </footer>
+  </div>
+
+  <!-- CONFUSION MATRIX & TRAINING CURVES MODAL -->
+  <div id="metrics-modal" class="modal-backdrop fixed inset-0 z-50 hidden items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="retro-box max-w-2xl w-full overflow-hidden bg-[#fffaf0]">
+      <div class="wood-header px-5 py-3 flex items-center justify-between text-[#fffaf0]">
+        <h3 id="modal-title" class="text-base font-extrabold">📊 Confusion Matrix &amp; Training Curves</h3>
+        <button id="close-modal-btn" type="button" class="retro-btn bg-[#e76f51] text-[#fffaf0] px-2.5 py-1 text-xs">
+          ✕ Close
+        </button>
+      </div>
+      <div class="p-5 grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div class="retro-box-sm p-3 bg-[#fdf6e3] text-center space-y-2">
+          <p class="text-xs font-extrabold text-[#8c5a32]">200×200 Confusion Matrix</p>
+          <img id="cm-img" src="/confusion_matrix.png" alt="Confusion Matrix" class="w-full rounded border-2 border-[#2b2118] bg-[#fffaf0]" onerror="this.style.display='none'; document.getElementById('cm-svg').style.display='block';" />
+          <svg id="cm-svg" style="display:none;" viewBox="0 0 180 120" class="w-full rounded border-2 border-[#2b2118] bg-[#fffaf0]" xmlns="http://www.w3.org/2000/svg">
+            <rect x="20" y="15" width="140" height="90" fill="#efe5cc" stroke="#2b2118" stroke-width="2"/>
+            <rect x="20" y="15" width="28" height="18" fill="#2a9d8f"/>
+            <rect x="48" y="33" width="28" height="18" fill="#2a9d8f"/>
+            <rect x="76" y="51" width="28" height="18" fill="#2a9d8f"/>
+            <rect x="104" y="69" width="28" height="18" fill="#2a9d8f"/>
+            <rect x="132" y="87" width="28" height="18" fill="#2a9d8f"/>
+            <rect x="76" y="33" width="28" height="18" fill="#e9c46a" opacity="0.8"/>
+            <rect x="48" y="51" width="28" height="18" fill="#e76f51" opacity="0.7"/>
+            <text x="90" y="116" text-anchor="middle" font-size="8" font-weight="bold" fill="#2b2118">Predicted Class →</text>
+          </svg>
+          <p class="text-[11px] text-[#6b5846]">Drop <code>confusion_matrix.png</code> into <code>public/</code> to replace placeholder.</p>
+        </div>
+
+        <div class="retro-box-sm p-3 bg-[#fdf6e3] text-center space-y-2">
+          <p class="text-xs font-extrabold text-[#8c5a32]">Training Loss vs. Val Accuracy</p>
+          <svg viewBox="0 0 180 120" class="w-full rounded border-2 border-[#2b2118] bg-[#fffaf0]" xmlns="http://www.w3.org/2000/svg">
+            <line x1="22" y1="15" x2="22" y2="100" stroke="#2b2118" stroke-width="2"/>
+            <line x1="22" y1="100" x2="165" y2="100" stroke="#2b2118" stroke-width="2"/>
+            <path d="M24,25 Q60,65 100,80 T162,90" fill="none" stroke="#e76f51" stroke-width="3" stroke-linecap="round"/>
+            <path d="M24,90 Q60,50 100,34 T162,22" fill="none" stroke="#2a9d8f" stroke-width="3" stroke-linecap="round"/>
+            <text x="158" y="18" text-anchor="end" font-size="8" font-weight="bold" fill="#2a9d8f">Val Acc ↑</text>
+            <text x="158" y="84" text-anchor="end" font-size="8" font-weight="bold" fill="#e76f51">Loss ↓</text>
+          </svg>
+          <p class="text-[11px] text-[#6b5846]">Generated from your Colab T4 GPU evaluation logs.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 🔧 ONLY LINE TO EDIT FOR LIVE BACKEND:
+    // Local FastAPI: "http://localhost:8000"  |  Render URL: "https://your-app.onrender.com"
+    // =========================================================================
+    const API_BASE_URL = "http://localhost:8000";
+
+    function svgUri(markup) {
+      return "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(markup.trim());
+    }
+
+    const SAMPLE_BIRDS = {
+      cardinal: {
+        id: "cardinal",
+        shortName: "Cardinal",
+        commonName: "Northern Cardinal",
+        scientificName: "Cardinalis cardinalis",
+        note: "Bright crimson body, sharp black face mask, tall pointed crest, and a chunky red-orange seed-cracking bill.",
+        image: svgUri(`
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 240" width="320" height="240">
+            <rect width="320" height="240" fill="#fdf6e3"/>
+            <path d="M35 178 Q160 165 285 162" stroke="#8c5a32" stroke-width="7" fill="none" stroke-linecap="round"/>
+            <path d="M126 140 L76 190 L92 197 L144 150 Z" fill="#b92b27" stroke="#2b2118" stroke-width="3"/>
+            <ellipse cx="164" cy="128" rx="40" ry="30" transform="rotate(-14 164 128)" fill="#e63946" stroke="#2b2118" stroke-width="3"/>
+            <path d="M132 135 Q162 110 190 124 Q174 148 132 146 Z" fill="#b92b27" stroke="#2b2118" stroke-width="2.5"/>
+            <path d="M180 100 L188 68 L204 86 Q212 96 208 110 Z" fill="#e63946" stroke="#2b2118" stroke-width="3"/>
+            <circle cx="195" cy="99" r="18" fill="#e63946" stroke="#2b2118" stroke-width="3"/>
+            <path d="M198 88 Q214 92 211 108 Q200 112 194 103 Z" fill="#2b2118"/>
+            <polygon points="211,94 234,100 211,106" fill="#f4a261" stroke="#2b2118" stroke-width="2.5" stroke-linejoin="round"/>
+            <circle cx="202" cy="95" r="2.8" fill="#fffaf0"/>
+            <circle cx="202.5" cy="95" r="1.4" fill="#2b2118"/>
+            <path d="M158 155 L155 174 M172 152 L172 173" stroke="#2b2118" stroke-width="3" stroke-linecap="round"/>
+          </svg>
+        `),
+        predictions: [
+          { name: "Northern Cardinal", scientific: "Cardinalis cardinalis", prob: 87.4, color: "#2a9d8f" },
+          { name: "Summer Tanager", scientific: "Piranga rubra", prob: 8.2, color: "#e9c46a" },
+          { name: "Scarlet Tanager", scientific: "Piranga olivacea", prob: 4.4, color: "#e76f51" }
+        ]
+      },
+      bluejay: {
+        id: "bluejay",
+        shortName: "Blue Jay",
+        commonName: "Blue Jay",
+        scientificName: "Cyanocitta cristata",
+        note: "Vivid blue crest and wings, crisp white wing bars, and a bold black necklace wrapping around pale cheeks.",
+        image: svgUri(`
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 240" width="320" height="240">
+            <rect width="320" height="240" fill="#fdf6e3"/>
+            <path d="M35 178 Q160 168 285 164" stroke="#8c5a32" stroke-width="7" fill="none" stroke-linecap="round"/>
+            <path d="M126 140 L72 188 L88 196 L142 150 Z" fill="#3a86ff" stroke="#2b2118" stroke-width="3"/>
+            <path d="M108 156 L118 164 M94 168 L104 176" stroke="#2b2118" stroke-width="3"/>
+            <ellipse cx="164" cy="128" rx="41" ry="30" transform="rotate(-12 164 128)" fill="#fffaf0" stroke="#2b2118" stroke-width="3"/>
+            <path d="M124 125 Q160 95 198 112 Q188 144 126 142 Z" fill="#3a86ff" stroke="#2b2118" stroke-width="2.5"/>
+            <path d="M140 128 L174 120" stroke="#fffaf0" stroke-width="4" stroke-linecap="round"/>
+            <path d="M180 96 L190 65 L207 84 Q214 96 208 109 Z" fill="#3a86ff" stroke="#2b2118" stroke-width="3"/>
+            <circle cx="195" cy="98" r="18" fill="#3a86ff" stroke="#2b2118" stroke-width="3"/>
+            <path d="M192 96 Q211 96 207 110 Q194 114 188 105 Z" fill="#fffaf0" stroke="#2b2118" stroke-width="1.5"/>
+            <path d="M182 104 Q198 118 208 107" stroke="#2b2118" stroke-width="4" fill="none" stroke-linecap="round"/>
+            <polygon points="211,94 236,98 211,104" fill="#2b2118"/>
+            <circle cx="202" cy="93" r="2.5" fill="#2b2118"/>
+            <path d="M158 154 L155 173 M172 152 L172 172" stroke="#2b2118" stroke-width="3" stroke-linecap="round"/>
+          </svg>
+        `),
+        predictions: [
+          { name: "Blue Jay", scientific: "Cyanocitta cristata", prob: 91.2, color: "#2a9d8f" },
+          { name: "Steller's Jay", scientific: "Cyanocitta stelleri", prob: 5.7, color: "#e9c46a" },
+          { name: "Belted Kingfisher", scientific: "Megaceryle alcyon", prob: 3.1, color: "#e76f51" }
+        ]
+      },
+      goldfinch: {
+        id: "goldfinch",
+        shortName: "Goldfinch",
+        commonName: "American Goldfinch",
+        scientificName: "Spinus tristis",
+        note: "Sunny lemon-yellow body contrasted with a neat black forehead cap and jet-black wings with white bars.",
+        image: svgUri(`
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 240" width="320" height="240">
+            <rect width="320" height="240" fill="#fdf6e3"/>
+            <path d="M40 176 Q160 162 280 170" stroke="#8c5a32" stroke-width="6" fill="none" stroke-linecap="round"/>
+            <path d="M132 140 L90 178 L100 185 L146 148 Z" fill="#2b2118"/>
+            <ellipse cx="164" cy="130" rx="36" ry="26" transform="rotate(-12 164 130)" fill="#e9c46a" stroke="#2b2118" stroke-width="3"/>
+            <path d="M132 134 Q162 112 188 124 Q172 146 132 144 Z" fill="#2b2118"/>
+            <path d="M144 128 L172 122 M148 136 L170 132" stroke="#fffaf0" stroke-width="3" stroke-linecap="round"/>
+            <circle cx="192" cy="102" r="16" fill="#e9c46a" stroke="#2b2118" stroke-width="3"/>
+            <path d="M182 91 Q196 84 206 94 Q198 97 186 95 Z" fill="#2b2118"/>
+            <polygon points="207,97 227,101 207,106" fill="#e76f51" stroke="#2b2118" stroke-width="2" stroke-linejoin="round"/>
+            <circle cx="199" cy="99" r="2.2" fill="#2b2118"/>
+            <path d="M158 153 L156 170 M172 151 L172 170" stroke="#2b2118" stroke-width="2.5" stroke-linecap="round"/>
+          </svg>
+        `),
+        predictions: [
+          { name: "American Goldfinch", scientific: "Spinus tristis", prob: 82.6, color: "#2a9d8f" },
+          { name: "Yellow Warbler", scientific: "Setophaga petechia", prob: 11.9, color: "#e9c46a" },
+          { name: "Pine Siskin", scientific: "Spinus pinus", prob: 5.5, color: "#e76f51" }
+        ]
+      }
+    };
+
+    const dropzone = document.getElementById("dropzone");
+    const fileInput = document.getElementById("file-input");
+    const browseBtn = document.getElementById("browse-btn");
+    const previewImg = document.getElementById("preview-img");
+    const uploadPlaceholder = document.getElementById("upload-placeholder");
+    const validationError = document.getElementById("validation-error");
+    const validationOk = document.getElementById("validation-ok");
+    const sampleButtonsWrap = document.getElementById("sample-buttons");
+
+    const top1Common = document.getElementById("top1-common");
+    const top1Scientific = document.getElementById("top1-scientific");
+    const confidenceBadge = document.getElementById("confidence-badge");
+    const top3Container = document.getElementById("top3-container");
+    const fieldNote = document.getElementById("field-note");
+    const modePill = document.getElementById("mode-pill");
+
+    const metricsModal = document.getElementById("metrics-modal");
+    const openModalBtn = document.getElementById("open-modal-btn");
+    const closeModalBtn = document.getElementById("close-modal-btn");
+
+    let activeSampleId = "cardinal";
+
+    // Auto-load real Colab metrics.json from public/ if present
+    fetch("/metrics.json")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((m) => {
+        if (!m) return;
+        if (m.best_top1) document.getElementById("stat-top1").textContent = m.best_top1 + "%";
+        if (m.best_top3) document.getElementById("stat-top3").textContent = m.best_top3 + "%";
+        if (m.best_top5) document.getElementById("stat-top5").textContent = m.best_top5 + "%";
+      })
+      .catch(() => {});
+
+    function renderSampleButtons() {
+      sampleButtonsWrap.innerHTML = "";
+      Object.values(SAMPLE_BIRDS).forEach((bird) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "retro-btn bg-[#fffaf0] p-1.5 flex flex-col items-center gap-1 text-xs" +
+          (activeSampleId === bird.id ? " retro-btn-active" : "");
+        btn.innerHTML = `
+          <img src="${bird.image}" alt="${bird.commonName}" class="w-full aspect-[4/3] object-cover rounded border border-[#2b2118]" />
+          <span class="font-extrabold truncate w-full text-center">${bird.shortName}</span>
+        `;
+        btn.addEventListener("click", () => {
+          activeSampleId = bird.id;
+          clearValidationMessages();
+          modePill.textContent = "DEMO MODE";
+          showPreview(bird.image, bird.commonName);
+          renderPredictionResults(bird.predictions, bird.note);
+          renderSampleButtons();
+        });
+        sampleButtonsWrap.appendChild(btn);
+      });
+    }
+
+    function showPreview(src, altText) {
+      previewImg.src = src;
+      previewImg.alt = altText;
+      previewImg.classList.remove("hidden");
+      uploadPlaceholder.classList.add("hidden");
+    }
+
+    function clearValidationMessages() {
+      validationError.classList.add("hidden");
+      validationOk.classList.add("hidden");
+    }
+
+    function showValidationError(message) {
+      validationError.textContent = "⚠ " + message;
+      validationError.classList.remove("hidden");
+      validationOk.classList.add("hidden");
+    }
+
+    function renderPredictionResults(predictions, noteText) {
+      const top1 = predictions[0];
+      top1Common.textContent = top1.name;
+      top1Scientific.textContent = top1.scientific;
+      fieldNote.textContent = noteText;
+
+      if (top1.prob >= 75) {
+        confidenceBadge.textContent = "HIGH CONFIDENCE";
+        confidenceBadge.style.backgroundColor = "#2a9d8f";
+        confidenceBadge.style.color = "#fffaf0";
+      } else if (top1.prob >= 50) {
+        confidenceBadge.textContent = "MEDIUM CONFIDENCE";
+        confidenceBadge.style.backgroundColor = "#e9c46a";
+        confidenceBadge.style.color = "#2b2118";
+      } else {
+        confidenceBadge.textContent = "LOW CONFIDENCE";
+        confidenceBadge.style.backgroundColor = "#e76f51";
+        confidenceBadge.style.color = "#fffaf0";
+      }
+
+      top3Container.innerHTML = "";
+      predictions.slice(0, 3).forEach((pred, index) => {
+        const row = document.createElement("div");
+        row.className = "space-y-1";
+        row.innerHTML = `
+          <div class="flex items-baseline justify-between gap-2 text-xs sm:text-sm font-bold">
+            <span>#${index + 1} ${pred.name} <span class="text-[11px] italic font-normal text-[#6b5846]">(${pred.scientific})</span></span>
+            <span class="shrink-0 font-extrabold">${pred.prob.toFixed(1)}%</span>
+          </div>
+          <div class="bar-track">
+            <div class="bar-fill" style="background-color: ${pred.color}; width: 0%;" data-target="${pred.prob}"></div>
+          </div>
+        `;
+        top3Container.appendChild(row);
+      });
+
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          top3Container.querySelectorAll(".bar-fill").forEach((bar) => {
+            bar.style.width = bar.getAttribute("data-target") + "%";
+          });
+        });
+      });
+    }
+
+    async function handleFileUpload(file) {
+      if (!file) return;
+      const allowedExtensions = /\.(jpe?g|png)$/i;
+      const allowedMime = ["image/jpeg", "image/png"];
+      const maxBytes = 5 * 1024 * 1024;
+
+      if (!allowedMime.includes(file.type) && !allowedExtensions.test(file.name)) {
+        showValidationError("INVALID FORMAT: Only .jpg, .jpeg, or .png bird photos are allowed.");
+        return;
+      }
+
+      if (file.size > maxBytes) {
+        const mb = (file.size / (1024 * 1024)).toFixed(1);
+        showValidationError(`FILE TOO LARGE (${mb} MB): Please upload an image under 5 MB.`);
+        return;
+      }
+
+      activeSampleId = null;
+      renderSampleButtons();
+      validationError.classList.add("hidden");
+      validationOk.classList.remove("hidden");
+
+      const reader = new FileReader();
+      reader.onload = async (e) => {
+        showPreview(e.target.result, file.name);
+
+        // Call live FastAPI /predict endpoint
+        try {
+          modePill.textContent = "PREDICTING...";
+          const formData = new FormData();
+          formData.append("file", file);
+
+          const res = await fetch(`${API_BASE_URL}/predict`, {
+            method: "POST",
+            body: formData,
+          });
+
+          if (!res.ok) {
+            const errData = await res.json().catch(() => ({}));
+            throw new Error(errData.detail || "Backend error");
+          }
+
+          const data = await res.json();
+          const colors = ["#2a9d8f", "#e9c46a", "#e76f51"];
+          const mapped = data.predictions.map((p, idx) => ({
+            name: p.species,
+            scientific: "CUB-200-2011 Match",
+            prob: p.confidence,
+            color: colors[idx] || "#2a9d8f",
+          }));
+
+          modePill.textContent = "LIVE API";
+          renderPredictionResults(
+            mapped,
+            "Live prediction from your trained PyTorch ResNet18 model via FastAPI!"
+          );
+        } catch (err) {
+          modePill.textContent = "DEMO MODE";
+          renderPredictionResults(
+            [
+              { name: "Northern Cardinal", scientific: "Cardinalis cardinalis", prob: 64.8, color: "#2a9d8f" },
+              { name: "Summer Tanager", scientific: "Piranga rubra", prob: 22.1, color: "#e9c46a" },
+              { name: "American Goldfinch", scientific: "Spinus tristis", prob: 13.1, color: "#e76f51" }
+            ],
+            "FastAPI backend isn't running yet — start `uvicorn main:app --reload` to switch from Demo Mode to Live ResNet18 predictions."
+          );
+        }
+      };
+      reader.readAsDataURL(file);
+    }
+
+    browseBtn.addEventListener("click", () => fileInput.click());
+    dropzone.addEventListener("click", () => fileInput.click());
+    dropzone.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        fileInput.click();
+      }
+    });
+
+    fileInput.addEventListener("change", (e) => {
+      handleFileUpload(e.target.files[0]);
+      fileInput.value = "";
+    });
+
+    ["dragenter", "dragover"].forEach((evt) => {
+      dropzone.addEventListener(evt, (e) => {
+        e.preventDefault();
+        dropzone.classList.add("drag-over");
+      });
+    });
+
+    ["dragleave", "drop"].forEach((evt) => {
+      dropzone.addEventListener(evt, (e) => {
+        e.preventDefault();
+        dropzone.classList.remove("drag-over");
+      });
+    });
+
+    dropzone.addEventListener("drop", (e) => {
+      const file = e.dataTransfer && e.dataTransfer.files[0];
+      handleFileUpload(file);
+    });
+
+    openModalBtn.addEventListener("click", () => {
+      metricsModal.classList.remove("hidden");
+      metricsModal.classList.add("flex");
+    });
+
+    closeModalBtn.addEventListener("click", () => {
+      metricsModal.classList.add("hidden");
+      metricsModal.classList.remove("flex");
+    });
+
+    metricsModal.addEventListener("click", (e) => {
+      if (e.target === metricsModal) {
+        metricsModal.classList.add("hidden");
+        metricsModal.classList.remove("flex");
+      }
+    });
+
+    renderSampleButtons();
+    showPreview(SAMPLE_BIRDS.cardinal.image, SAMPLE_BIRDS.cardinal.commonName);
+    renderPredictionResults(SAMPLE_BIRDS.cardinal.predictions, SAMPLE_BIRDS.cardinal.note);
+  </script>
+</body>
+</html>

@@ -1,0 +1,4 @@
+﻿bird-frontend/node_modules/
+BirdPredictorBackend/__pycache__/
+*.pyc
+.env
