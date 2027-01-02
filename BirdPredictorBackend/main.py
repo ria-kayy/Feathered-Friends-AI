@@ -9,7 +9,7 @@ from PIL import Image
 from fastapi import FastAPI, File, UploadFile, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 
-MODEL_PATH = "bird_resnet18.pth"
+MODEL_PATH = "bird_resnet50.pth"
 SPECIES_PATH = "species_names.json"
 MAX_FILE_SIZE_MB = 5
 ALLOWED_EXTENSIONS = {".jpg", ".jpeg", ".png"}
@@ -30,7 +30,7 @@ with open(SPECIES_PATH, "r") as f:
 
 NUM_CLASSES = len(SPECIES_NAMES)
 
-model = models.resnet18(weights=None)
+model = models.resnet50(weights=None)
 model.fc = nn.Linear(model.fc.in_features, NUM_CLASSES)
 model.load_state_dict(torch.load(MODEL_PATH, map_location=DEVICE))
 model = model.to(DEVICE)
